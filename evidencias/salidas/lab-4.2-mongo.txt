@@ -1,0 +1,117 @@
+=== 1. CONSULTA SIN OPTIMIZAR ($expr + todos los campos) ===
+{
+  winningPlan: {
+    stage: 'COLLSCAN',
+    filter: {
+      '$and': [
+        {
+          estado: {
+            '$eq': 'Pagada'
+          }
+        },
+        {
+          '$expr': {
+            '$and': [
+              {
+                '$eq': [
+                  {
+                    '$year': {
+                      date: '$fecha_venta'
+                    }
+                  },
+                  {
+                    '$const': 2026
+                  }
+                ]
+              },
+              {
+                '$eq': [
+                  {
+                    '$month': {
+                      date: '$fecha_venta'
+                    }
+                  },
+                  {
+                    '$const': 1
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    direction: 'forward'
+  },
+  executionStats: {
+    nReturned: 1550,
+    executionTimeMillis: 44,
+    totalKeysExamined: 0,
+    totalDocsExamined: 50000
+  }
+}
+=== 2. CONSULTA REESCRITA (rango ISODate + proyeccion minima) ===
+{
+  winningPlan: {
+    stage: 'PROJECTION_SIMPLE',
+    transformBy: {
+      idcliente: 1,
+      importe: 1,
+      _id: 0
+    },
+    inputStage: {
+      stage: 'COLLSCAN',
+      filter: {
+        '$and': [
+          {
+            estado: {
+              '$eq': 'Pagada'
+            }
+          },
+          {
+            fecha_venta: {
+              '$lt': ISODate('2026-02-01T00:00:00.000Z')
+            }
+          },
+          {
+            fecha_venta: {
+              '$gte': ISODate('2026-01-01T00:00:00.000Z')
+            }
+          }
+        ]
+      },
+      direction: 'forward'
+    }
+  },
+  executionStats: {
+    nReturned: 1550,
+    executionTimeMillis: 32,
+    totalKeysExamined: 0,
+    totalDocsExamined: 50000
+  }
+}
+=== 3. ESTADISTICAS DE LA COLECCION Ventas ===
+{
+  ns: 'BDventas.Ventas',
+  count: 50000,
+  size: 5394994,
+  avgObjSize: 107,
+  storageSize: 1826816,
+  nindexes: 1,
+  totalIndexSize: 536576
+}
+=== 4. PAGINACION: skip(40000) vs cursor por _id ===
+{
+  skip_40000: {
+    nReturned: 100,
+    executionTimeMillis: 18,
+    totalKeysExamined: 40100,
+    totalDocsExamined: 100
+  },
+  keyset_gt_40000: {
+    nReturned: 100,
+    executionTimeMillis: 0,
+    totalKeysExamined: 100,
+    totalDocsExamined: 100
+  }
+}
