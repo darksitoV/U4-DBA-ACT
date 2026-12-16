@@ -1,0 +1,287 @@
+=== 1. CONSULTA FILTRADA Y ORDENADA CON INDICE COMPUESTO ===
+{
+  winningPlan: {
+    stage: 'LIMIT',
+    limitAmount: 10,
+    inputStage: {
+      stage: 'FETCH',
+      inputStage: {
+        stage: 'IXSCAN',
+        keyPattern: {
+          estado: 1,
+          fecha_venta: -1
+        },
+        indexName: 'idx_ventas_estado_fecha',
+        isMultiKey: false,
+        multiKeyPaths: {
+          estado: [],
+          fecha_venta: []
+        },
+        isUnique: false,
+        isSparse: false,
+        isPartial: false,
+        indexVersion: 2,
+        direction: 'forward',
+        indexBounds: {
+          estado: [
+            '["Pagada", "Pagada"]'
+          ],
+          fecha_venta: [
+            '[MaxKey, MinKey]'
+          ]
+        }
+      }
+    }
+  },
+  nReturned: 10,
+  executionTimeMillis: 0,
+  totalKeysExamined: 10,
+  totalDocsExamined: 10
+}
+=== 2. PIPELINE DE VENTAS AGRUPADAS POR CLIENTE (TOP 10) ===
+{
+  top_10_clientes: [
+    {
+      _id: 81,
+      totalVentas: 164180,
+      operaciones: 20
+    },
+    {
+      _id: 2491,
+      totalVentas: 163360,
+      operaciones: 20
+    },
+    {
+      _id: 2051,
+      totalVentas: 162960,
+      operaciones: 20
+    },
+    {
+      _id: 341,
+      totalVentas: 162940,
+      operaciones: 20
+    },
+    {
+      _id: 2401,
+      totalVentas: 162540,
+      operaciones: 20
+    },
+    {
+      _id: 1961,
+      totalVentas: 162140,
+      operaciones: 20
+    },
+    {
+      _id: 251,
+      totalVentas: 162120,
+      operaciones: 20
+    },
+    {
+      _id: 2311,
+      totalVentas: 161720,
+      operaciones: 20
+    },
+    {
+      _id: 601,
+      totalVentas: 161700,
+      operaciones: 20
+    },
+    {
+      _id: 1871,
+      totalVentas: 161320,
+      operaciones: 20
+    }
+  ],
+  explain_stages: {
+    '$cursor': {
+      queryPlanner: {
+        namespace: 'BDventas.Ventas',
+        indexFilterSet: false,
+        parsedQuery: {
+          estado: {
+            '$eq': 'Pagada'
+          }
+        },
+        queryHash: 'BF52B772',
+        planCacheKey: '84B884AC',
+        optimizationTimeMillis: 0,
+        maxIndexedOrSolutionsReached: false,
+        maxIndexedAndSolutionsReached: false,
+        maxScansToExplodeReached: false,
+        winningPlan: {
+          stage: 'PROJECTION_SIMPLE',
+          transformBy: {
+            idcliente: 1,
+            importe: 1,
+            _id: 0
+          },
+          inputStage: {
+            stage: 'FETCH',
+            inputStage: {
+              stage: 'IXSCAN',
+              keyPattern: {
+                estado: 1,
+                fecha_venta: -1
+              },
+              indexName: 'idx_ventas_estado_fecha',
+              isMultiKey: false,
+              multiKeyPaths: {
+                estado: [],
+                fecha_venta: []
+              },
+              isUnique: false,
+              isSparse: false,
+              isPartial: false,
+              indexVersion: 2,
+              direction: 'forward',
+              indexBounds: {
+                estado: [
+                  '["Pagada", "Pagada"]'
+                ],
+                fecha_venta: [
+                  '[MaxKey, MinKey]'
+                ]
+              }
+            }
+          }
+        },
+        rejectedPlans: []
+      },
+      executionStats: {
+        executionSuccess: true,
+        nReturned: 35002,
+        executionTimeMillis: 100,
+        totalKeysExamined: 35002,
+        totalDocsExamined: 35002,
+        executionStages: {
+          stage: 'PROJECTION_SIMPLE',
+          nReturned: 35002,
+          executionTimeMillisEstimate: 15,
+          works: 35003,
+          advanced: 35002,
+          needTime: 0,
+          needYield: 0,
+          saveState: 37,
+          restoreState: 37,
+          isEOF: 1,
+          transformBy: {
+            idcliente: 1,
+            importe: 1,
+            _id: 0
+          },
+          inputStage: {
+            stage: 'FETCH',
+            nReturned: 35002,
+            executionTimeMillisEstimate: 15,
+            works: 35003,
+            advanced: 35002,
+            needTime: 0,
+            needYield: 0,
+            saveState: 37,
+            restoreState: 37,
+            isEOF: 1,
+            docsExamined: 35002,
+            alreadyHasObj: 0,
+            inputStage: {
+              stage: 'IXSCAN',
+              nReturned: 35002,
+              executionTimeMillisEstimate: 7,
+              works: 35003,
+              advanced: 35002,
+              needTime: 0,
+              needYield: 0,
+              saveState: 37,
+              restoreState: 37,
+              isEOF: 1,
+              keyPattern: {
+                estado: 1,
+                fecha_venta: -1
+              },
+              indexName: 'idx_ventas_estado_fecha',
+              isMultiKey: false,
+              multiKeyPaths: {
+                estado: [],
+                fecha_venta: []
+              },
+              isUnique: false,
+              isSparse: false,
+              isPartial: false,
+              indexVersion: 2,
+              direction: 'forward',
+              indexBounds: {
+                estado: [
+                  '["Pagada", "Pagada"]'
+                ],
+                fecha_venta: [
+                  '[MaxKey, MinKey]'
+                ]
+              },
+              keysExamined: 35002,
+              seeks: 1,
+              dupsTested: 0,
+              dupsDropped: 0
+            }
+          }
+        }
+      }
+    },
+    nReturned: Long('35002'),
+    executionTimeMillisEstimate: Long('84')
+  }
+}
+=== 3. COMPARATIVA DE DISENO: REFERENCIADO VS DESNORMALIZADO ===
+{
+  lectura_referenciada_lookup: [
+    {
+      _id: 1,
+      idcliente: 101,
+      fecha_venta: ISODate('2026-01-10T10:00:00.000Z'),
+      importe: 850,
+      estado: 'Pagada',
+      cliente_info: [
+        {
+          _id: 101,
+          nombre: 'Carlos Mendoza',
+          ciudad: 'Culiacan',
+          correo: 'carlos@tienda.test'
+        }
+      ]
+    }
+  ],
+  lectura_desnormalizada: {
+    _id: 1,
+    fecha_venta: ISODate('2026-01-10T10:00:00.000Z'),
+    importe: 850,
+    estado: 'Pagada',
+    cliente: {
+      idcliente: 101,
+      nombre: 'Carlos Mendoza',
+      ciudad: 'Culiacan'
+    }
+  }
+}
+=== 4. INDICES ACTIVOS EN Ventas ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      idcliente: 1
+    },
+    name: 'idx_ventas_cliente'
+  },
+  {
+    v: 2,
+    key: {
+      estado: 1,
+      fecha_venta: -1
+    },
+    name: 'idx_ventas_estado_fecha'
+  }
+]
