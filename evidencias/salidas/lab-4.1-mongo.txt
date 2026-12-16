@@ -1,0 +1,92 @@
+=== VERSION MONGODB ===
+7.0.43
+=== EXPLAIN POR CLIENTE (SIN INDICE) ===
+{
+  queryPlanner: {
+    stage: 'COLLSCAN',
+    filter: {
+      idcliente: {
+        '$eq': 101
+      }
+    },
+    direction: 'forward'
+  },
+  executionStats: {
+    executionSuccess: true,
+    nReturned: 20,
+    executionTimeMillis: 29,
+    totalKeysExamined: 0,
+    totalDocsExamined: 50000,
+    executionStages: 'COLLSCAN'
+  }
+}
+=== THROUGHPUT (MUESTRA 1 Y MUESTRA 2) ===
+{
+  segundos_transcurridos: 2.28,
+  opcounters_inicio: {
+    insert: Long('0'),
+    query: Long('13'),
+    update: Long('0'),
+    delete: Long('0'),
+    getmore: Long('0'),
+    command: Long('53')
+  },
+  opcounters_fin: {
+    insert: Long('0'),
+    query: Long('23'),
+    update: Long('0'),
+    delete: Long('0'),
+    getmore: Long('0'),
+    command: Long('55')
+  },
+  queries_en_intervalo: 10,
+  queries_por_segundo: 4.39
+}
+=== MEMORIA, CACHE WIREDTIGER, CONEXIONES Y TAMANO ===
+{
+  mem: {
+    bits: 64,
+    resident: 155,
+    virtual: 566,
+    supported: true
+  },
+  wiredTiger_cache: {
+    bytes_in_cache: 7391752,
+    max_bytes_configured: Long('3426746368'),
+    pages_read_into_cache: 212,
+    pages_written_from_cache: 10
+  },
+  connections: {
+    current: 4,
+    available: 96764,
+    totalCreated: 12,
+    rejected: 0,
+    active: 2,
+    queuedForEstablishment: Long('0'),
+    establishmentRateLimit: {
+      rejected: Long('0'),
+      exempted: Long('0'),
+      interruptedDueToClientDisconnect: Long('0')
+    },
+    threaded: 4,
+    exhaustIsMaster: 0,
+    exhaustHello: 0,
+    awaitingTopologyChanges: 1
+  },
+  bd_stats: {
+    db: 'BDventas',
+    collections: Long('1'),
+    objects: Long('50000'),
+    dataSize: 5394994,
+    storageSize: 1826816,
+    indexSize: 536576
+  },
+  coleccion_stats: {
+    ns: 'BDventas.Ventas',
+    count: 50000,
+    size: 5394994,
+    avgObjSize: 107,
+    storageSize: 1826816,
+    totalIndexSize: 536576
+  }
+}

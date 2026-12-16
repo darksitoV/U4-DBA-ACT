@@ -1,0 +1,72 @@
+                                                       version                                                        
+----------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Seq Scan on ventas  (cost=0.00..1047.00 rows=37 width=36) (actual time=0.116..3.476 rows=32 loops=1)
+   Filter: (idcliente = 101)
+   Rows Removed by Filter: 49968
+   Buffers: shared hit=422
+ Planning:
+   Buffers: shared hit=77
+ Planning Time: 0.404 ms
+ Execution Time: 3.521 ms
+(8 rows)
+
+           muestra_1           | datname  | xact_commit | xact_rollback | tup_returned | tup_fetched | tup_inserted | tup_updated | tup_deleted 
+-------------------------------+----------+-------------+---------------+--------------+-------------+--------------+-------------+-------------
+ 2026-12-16 08:13:10.851845+00 | bdventas |          35 |             0 |       644357 |       43373 |        50052 |           9 |           0
+(1 row)
+
+ count 
+-------
+    32
+(1 row)
+
+ count 
+-------
+    27
+(1 row)
+
+ count 
+-------
+    25
+(1 row)
+
+ count 
+-------
+    23
+(1 row)
+
+ count 
+-------
+    30
+(1 row)
+
+ pg_sleep 
+----------
+ 
+(1 row)
+
+           muestra_2           | datname  | xact_commit | xact_rollback | tup_returned | tup_fetched | tup_inserted | tup_updated | tup_deleted 
+-------------------------------+----------+-------------+---------------+--------------+-------------+--------------+-------------+-------------
+ 2026-12-16 08:13:12.869908+00 | bdventas |          44 |             0 |       944547 |       43561 |        50052 |           9 |           0
+(1 row)
+
+ pid | usename  | state  | wait_event_type | wait_event |                                     consulta                                     
+-----+----------+--------+-----------------+------------+----------------------------------------------------------------------------------
+  75 | postgres | active |                 |            | SELECT pid, usename, state, wait_event_type, wait_event, left(query, 80) AS cons
+(1 row)
+
+ tamano_bd | tamano_ventas 
+-----------+---------------
+ 12 MB     | 4520 kB
+(1 row)
+
+ shared_buffers 
+----------------
+ 128MB
+(1 row)
+
