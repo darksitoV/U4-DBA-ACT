@@ -1,0 +1,158 @@
+=== 1. BUSQUEDAS ANTES DE INDICES SECUNDARIOS ===
+{
+  por_cliente_antes: {
+    winningPlan: {
+      stage: 'COLLSCAN',
+      filter: {
+        idcliente: {
+          '$eq': 101
+        }
+      },
+      direction: 'forward'
+    },
+    nReturned: 20,
+    executionTimeMillis: 26,
+    totalKeysExamined: 0,
+    totalDocsExamined: 50000
+  },
+  por_estado_fecha_antes: {
+    winningPlan: {
+      stage: 'COLLSCAN',
+      filter: {
+        '$and': [
+          {
+            estado: {
+              '$eq': 'Pagada'
+            }
+          },
+          {
+            fecha_venta: {
+              '$lt': ISODate('2026-02-01T00:00:00.000Z')
+            }
+          },
+          {
+            fecha_venta: {
+              '$gte': ISODate('2026-01-01T00:00:00.000Z')
+            }
+          }
+        ]
+      },
+      direction: 'forward'
+    },
+    nReturned: 1550,
+    executionTimeMillis: 25,
+    totalKeysExamined: 0,
+    totalDocsExamined: 50000
+  }
+}
+=== 2. INSERCION 2000 DOCS CON SOLO INDICE _id ===
+{
+  totalIndexSize_bytes_solo_pk: 565248,
+  insercion_2000_ms_solo_pk: 51
+}
+=== 3. CREACION DE INDICE SIMPLE Y COMPUESTO ===
+[
+  {
+    v: 2,
+    key: {
+      _id: 1
+    },
+    name: '_id_'
+  },
+  {
+    v: 2,
+    key: {
+      idcliente: 1
+    },
+    name: 'idx_ventas_cliente'
+  },
+  {
+    v: 2,
+    key: {
+      estado: 1,
+      fecha_venta: -1
+    },
+    name: 'idx_ventas_estado_fecha'
+  }
+]
+=== 4. BUSQUEDAS DESPUES DE CREAR INDICES ===
+{
+  por_cliente_despues: {
+    winningPlan: {
+      stage: 'FETCH',
+      inputStage: {
+        stage: 'IXSCAN',
+        keyPattern: {
+          idcliente: 1
+        },
+        indexName: 'idx_ventas_cliente',
+        isMultiKey: false,
+        multiKeyPaths: {
+          idcliente: []
+        },
+        isUnique: false,
+        isSparse: false,
+        isPartial: false,
+        indexVersion: 2,
+        direction: 'forward',
+        indexBounds: {
+          idcliente: [
+            '[101, 101]'
+          ]
+        }
+      }
+    },
+    nReturned: 20,
+    executionTimeMillis: 2,
+    totalKeysExamined: 20,
+    totalDocsExamined: 20
+  },
+  por_estado_fecha_despues: {
+    winningPlan: {
+      stage: 'FETCH',
+      inputStage: {
+        stage: 'IXSCAN',
+        keyPattern: {
+          estado: 1,
+          fecha_venta: -1
+        },
+        indexName: 'idx_ventas_estado_fecha',
+        isMultiKey: false,
+        multiKeyPaths: {
+          estado: [],
+          fecha_venta: []
+        },
+        isUnique: false,
+        isSparse: false,
+        isPartial: false,
+        indexVersion: 2,
+        direction: 'forward',
+        indexBounds: {
+          estado: [
+            '["Pagada", "Pagada"]'
+          ],
+          fecha_venta: [
+            '(new Date(1769904000000), new Date(1767225600000)]'
+          ]
+        }
+      }
+    },
+    nReturned: 1550,
+    executionTimeMillis: 6,
+    totalKeysExamined: 1550,
+    totalDocsExamined: 1550
+  }
+}
+=== 5. COSTO DE ESCRITURA: 2 INDICES RECOMENDADOS VS 5 INDICES ===
+{
+  totalIndexSize_recomendados: 1454080,
+  insercion_2000_ms_recomendados: 53,
+  totalIndexSize_sobrecargados: 3182592,
+  insercion_2000_ms_sobrecargados: 65,
+  conteo_final_ventas: 50000,
+  indices_finales: [
+    '_id_',
+    'idx_ventas_cliente',
+    'idx_ventas_estado_fecha'
+  ]
+}

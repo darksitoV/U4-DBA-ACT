@@ -1,0 +1,141 @@
+Timing is on.
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Seq Scan on ventas  (cost=0.00..1097.00 rows=24 width=15) (actual time=0.197..5.887 rows=32 loops=1)
+   Filter: (idcliente = 101)
+   Rows Removed by Filter: 49968
+   Buffers: shared hit=472
+ Planning:
+   Buffers: shared hit=71 dirtied=1
+ Planning Time: 0.566 ms
+ Execution Time: 5.954 ms
+(8 rows)
+
+Time: 9.838 ms
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Seq Scan on ventas  (cost=0.00..1347.00 rows=1064 width=15) (actual time=0.009..3.270 rows=1139 loops=1)
+   Filter: ((fecha_venta >= '2026-01-01'::date) AND (fecha_venta < '2026-02-01'::date) AND ((estado)::text = 'Pagada'::text))
+   Rows Removed by Filter: 48861
+   Buffers: shared hit=472
+ Planning:
+   Buffers: shared hit=19
+ Planning Time: 0.185 ms
+ Execution Time: 3.320 ms
+(8 rows)
+
+Time: 4.845 ms
+ tamano_indices_solo_pk 
+------------------------
+ 1152 kB
+(1 row)
+
+Time: 0.464 ms
+INSERT 0 2000
+Time: 17.421 ms
+DELETE 2000
+Time: 2.497 ms
+ setval 
+--------
+  50000
+(1 row)
+
+Time: 1.076 ms
+CREATE INDEX
+Time: 36.488 ms
+CREATE INDEX
+Time: 71.071 ms
+ANALYZE
+Time: 79.154 ms
+ tamano_indices_recomendados 
+-----------------------------
+ 1936 kB
+(1 row)
+
+Time: 0.926 ms
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on ventas  (cost=4.48..84.83 rows=24 width=15) (actual time=0.035..0.076 rows=32 loops=1)
+   Recheck Cond: (idcliente = 101)
+   Heap Blocks: exact=30
+   Buffers: shared hit=30 read=2
+   ->  Bitmap Index Scan on idx_ventas_cliente  (cost=0.00..4.47 rows=24 width=0) (actual time=0.025..0.025 rows=32 loops=1)
+         Index Cond: (idcliente = 101)
+         Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=16 read=2
+ Planning Time: 0.208 ms
+ Execution Time: 0.090 ms
+(11 rows)
+
+Time: 0.525 ms
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on ventas  (cost=22.28..530.47 rows=1097 width=15) (actual time=0.146..1.016 rows=1139 loops=1)
+   Recheck Cond: (((estado)::text = 'Pagada'::text) AND (fecha_venta >= '2026-01-01'::date) AND (fecha_venta < '2026-02-01'::date))
+   Heap Blocks: exact=389
+   Buffers: shared hit=389 read=3
+   ->  Bitmap Index Scan on idx_ventas_estado_fecha  (cost=0.00..22.00 rows=1097 width=0) (actual time=0.100..0.100 rows=1139 loops=1)
+         Index Cond: (((estado)::text = 'Pagada'::text) AND (fecha_venta >= '2026-01-01'::date) AND (fecha_venta < '2026-02-01'::date))
+         Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.096 ms
+ Execution Time: 1.081 ms
+(11 rows)
+
+Time: 1.686 ms
+INSERT 0 2000
+Time: 22.369 ms
+DELETE 2000
+Time: 2.710 ms
+ setval 
+--------
+  50000
+(1 row)
+
+Time: 0.986 ms
+CREATE INDEX
+Time: 60.471 ms
+CREATE INDEX
+Time: 45.278 ms
+CREATE INDEX
+Time: 37.106 ms
+ tamano_indices_sobrecargados 
+------------------------------
+ 3912 kB
+(1 row)
+
+Time: 0.713 ms
+INSERT 0 2000
+Time: 31.748 ms
+DROP INDEX
+Time: 1.706 ms
+DROP INDEX
+Time: 1.494 ms
+DROP INDEX
+Time: 1.325 ms
+DELETE 2000
+Time: 2.095 ms
+ setval 
+--------
+  50000
+(1 row)
+
+Time: 0.856 ms
+ANALYZE
+Time: 75.882 ms
+ total_final_ventas 
+--------------------
+              50000
+(1 row)
+
+Time: 3.501 ms
+        indexname        |                                        indexdef                                         
+-------------------------+-----------------------------------------------------------------------------------------
+ idx_ventas_cliente      | CREATE INDEX idx_ventas_cliente ON public.ventas USING btree (idcliente)
+ idx_ventas_estado_fecha | CREATE INDEX idx_ventas_estado_fecha ON public.ventas USING btree (estado, fecha_venta)
+ ventas_pkey             | CREATE UNIQUE INDEX ventas_pkey ON public.ventas USING btree (id)
+(3 rows)
+
+Time: 2.526 ms
