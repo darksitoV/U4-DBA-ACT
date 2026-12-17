@@ -1,0 +1,111 @@
+=== Version y tamano ===
+                                                       version                                                        
+----------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ tam_bd | tam_ventas_con_indices 
+--------+------------------------
+ 13 MB  | 5304 kB
+(1 row)
+
+=== Conexiones y estado de sesiones ===
+ state  | sesiones 
+--------+----------
+ active |        1
+(1 row)
+
+ max_connections 
+-----------------
+ 100
+(1 row)
+
+=== Operaciones acumuladas y cache ===
+ xact_commit | xact_rollback | tup_returned | tup_fetched | tup_inserted | tup_updated | tup_deleted | deadlocks | pct_cache_hit 
+-------------+---------------+--------------+-------------+--------------+-------------+-------------+-----------+---------------
+          21 |             4 |         3831 |        2059 |            0 |           6 |           0 |         1 |        100.00
+(1 row)
+
+=== Tuplas vivas y muertas en ventas ===
+ relname | n_live_tup | n_dead_tup | last_vacuum | last_autovacuum | last_analyze 
+---------+------------+------------+-------------+-----------------+--------------
+ ventas  |          0 |          5 |             |                 | 
+(1 row)
+
+=== Uso de indices ===
+      indexrelname       | idx_scan |   tam   
+-------------------------+----------+---------
+ idx_ventas_cliente      |        0 | 392 kB
+ idx_ventas_estado_fecha |        0 | 392 kB
+ ventas_pkey             |       11 | 1112 kB
+(3 rows)
+
+=== VACUUM VERBOSE ANALYZE ===
+psql:/tmp/metricas_pg.sql:18: INFO:  vacuuming "bdventas.public.ventas"
+psql:/tmp/metricas_pg.sql:18: INFO:  finished vacuuming "bdventas.public.ventas": index scans: 0
+pages: 0 removed, 422 remain, 3 scanned (0.71% of total)
+tuples: 8 removed, 50000 remain, 0 are dead but not yet removable
+removable cutoff: 755, which was 0 XIDs old when operation ended
+frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+index scan bypassed: 3 pages from table (0.71% of total) have 4 dead item identifiers
+avg read rate: 0.000 MB/s, avg write rate: 0.000 MB/s
+buffer usage: 27 hits, 0 misses, 0 dirtied
+WAL usage: 3 records, 0 full page images, 316 bytes
+system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+psql:/tmp/metricas_pg.sql:18: INFO:  analyzing "public.ventas"
+psql:/tmp/metricas_pg.sql:18: INFO:  "ventas": scanned 422 of 422 pages, containing 50000 live rows and 4 dead rows; 30000 rows in sample, 50000 estimated total rows
+VACUUM
+=== Estadisticas despues del VACUUM ===
+ relname | n_live_tup | n_dead_tup |          last_vacuum          |         last_analyze         
+---------+------------+------------+-------------------------------+------------------------------
+ ventas  |      50000 |          4 | 2026-12-17 18:34:07.486938+00 | 2026-12-17 18:34:07.62466+00
+(1 row)
+
+  
+=== Deteccion del incidente: consulta lenta en segundo plano ===
+--- Paso 1 y 2: sesiones activas y duracion ---
+ pid | state  | wait_event_type | wait_event |    duracion     |                                 query                                  
+-----+--------+-----------------+------------+-----------------+------------------------------------------------------------------------
+ 172 | active | Timeout         | PgSleep    | 00:00:01.968925 | SELECT count(*), pg_sleep(8) FROM ventas a CROSS JOIN (SELECT 1 FROM g
+(1 row)
+
+--- Paso 3: bloqueos ---
+ esperas_por_lock 
+------------------
+                0
+(1 row)
+
+--- Paso 4: plan con EXPLAIN (ANALYZE, BUFFERS) ---
+                                                                            QUERY PLAN                                                                             
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1729.68..1729.69 rows=1 width=8) (actual time=13.547..13.549 rows=1 loops=1)
+   Buffers: shared hit=99
+   ->  Nested Loop  (cost=0.29..1543.35 rows=74535 width=0) (actual time=0.155..11.022 rows=74973 loops=1)
+         Buffers: shared hit=99
+         ->  Function Scan on generate_series  (cost=0.00..0.03 rows=3 width=0) (actual time=0.028..0.030 rows=3 loops=1)
+         ->  Materialize  (cost=0.29..673.74 rows=24845 width=0) (actual time=0.042..2.279 rows=24991 loops=3)
+               Buffers: shared hit=99
+               ->  Index Only Scan using idx_ventas_estado_fecha on ventas a  (cost=0.29..549.51 rows=24845 width=0) (actual time=0.117..1.958 rows=24991 loops=1)
+                     Index Cond: (estado = 'Pagada'::text)
+                     Heap Fetches: 130
+                     Buffers: shared hit=99
+ Planning:
+   Buffers: shared hit=105
+ Planning Time: 0.708 ms
+ Execution Time: 13.949 ms
+(15 rows)
+
+--- Paso 5: mitigacion con pg_cancel_backend ---
+ cancelada 
+-----------
+ t
+(1 row)
+
+--- Salida de la sesion lenta ---
+ERROR:  canceling statement due to user request
+--- Paso 6: verificacion ---
+ activas_lentas 
+----------------
+              0
+(1 row)
+

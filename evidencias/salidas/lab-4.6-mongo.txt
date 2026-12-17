@@ -1,0 +1,87 @@
+=== Version y tamano ===
+version = 7.0.43
+{
+  objetos: Long('50000'),
+  dataSize: 5394994,
+  storageSize: 1826816,
+  indexSize: 1425408,
+  indices: Long('3')
+}
+=== serverStatus: conexiones, operaciones y cache ===
+{
+  conexiones: {
+    current: 4,
+    available: 96956,
+    totalCreated: 107,
+    rejected: 0,
+    active: 1,
+    queuedForEstablishment: Long('0'),
+    establishmentRateLimit: {
+      rejected: Long('0'),
+      exempted: Long('0'),
+      interruptedDueToClientDisconnect: Long('0')
+    },
+    threaded: 4,
+    exhaustIsMaster: 0,
+    exhaustHello: 0,
+    awaitingTopologyChanges: 0
+  },
+  opcounters: {
+    insert: Long('50002'),
+    query: Long('106'),
+    update: Long('200'),
+    delete: Long('0'),
+    getmore: Long('0'),
+    command: Long('272')
+  },
+  cache_bytes_en_cache: 15446179,
+  cache_max_bytes: Long('3434086400')
+}
+=== validate de Ventas ===
+{
+  valid: true,
+  nrecords: 50000,
+  nIndexes: 3,
+  errors: [],
+  warnings: []
+}
+=== Paso 4: executionStats de filtro sin indice (ciudad e importe) ===
+{
+  etapa: 'COLLSCAN',
+  nReturned: 668,
+  totalDocsExamined: 50000,
+  totalKeysExamined: 0,
+  executionTimeMillis: 14
+}
+=== Paso 5: mitigacion, comparar con indice temporal ===
+{
+  nReturned: 668,
+  totalDocsExamined: 668,
+  totalKeysExamined: 668,
+  executionTimeMillis: 2
+}
+indice temporal eliminado; indices actuales:
+[
+  '_id_',
+  'idx_ventas_cliente',
+  'idx_ventas_estado_fecha'
+]
+=== Operacion lenta en segundo plano (filtro con $where y sleep) ===
+--- currentOp activo sobre BDventas.Ventas ---
+{
+  opid: 3780,
+  op: 'query',
+  ns: 'BDventas.Ventas',
+  secs_running: Long('2'),
+  planSummary: 'COLLSCAN',
+  filtro: {
+    '$where': 'sleep(200) || this.importe > 100'
+  }
+}
+--- Mitigacion con killOp ---
+{
+  info: 'attempting to kill op',
+  ok: 1
+}
+--- Salida de la sesion lenta ---
+MongoServerError: Executor error during find command :: caused by :: operation was interrupted
