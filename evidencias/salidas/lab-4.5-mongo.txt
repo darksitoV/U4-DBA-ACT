@@ -1,0 +1,18 @@
+=== Parte 1: updateOne con $inc, dos clientes, 50 decrementos cada uno ===
+stock inicial = 100
+Cliente A: actualizaciones aplicadas = 50
+Cliente B: actualizaciones aplicadas = 50
+{
+  _id: 'prod-1',
+  stock: 0
+}
+=== Parte 2: contraste leer y luego escribir sin $inc ===
+stock inicial = 100
+Cliente A: termino sus 50 ciclos leer y escribir
+Cliente B: termino sus 50 ciclos leer y escribir
+{
+  _id: 'prod-1',
+  stock: 44
+}
+=== Limpieza ===
+colecciones temporales eliminadas; Ventas = 50000

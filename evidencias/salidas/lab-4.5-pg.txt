@@ -1,0 +1,73 @@
+=== Estado inicial de las filas 1 y 2 ===
+ id | importe 
+----+---------
+  1 | 9992.30
+  2 | 4422.11
+(2 rows)
+
+=== Prueba A: bloqueo simple ===
+--- Sesion 3: pg_stat_activity mientras la sesion 2 espera ---
+ pid | wait_event_type |  wait_event   | state  |     espera      |                            query                             
+-----+-----------------+---------------+--------+-----------------+--------------------------------------------------------------
+ 136 | Lock            | transactionid | active | 00:00:02.008475 | BEGIN; UPDATE ventas SET importe = importe + 5 WHERE id = 1;
+(1 row)
+
+   locktype    |     mode      | granted | pid 
+---------------+---------------+---------+-----
+ transactionid | ShareLock     | f       | 136
+ transactionid | ExclusiveLock | t       | 132
+ tuple         | ExclusiveLock | t       | 136
+ transactionid | ExclusiveLock | t       | 136
+(4 rows)
+
+--- Salida sesion 1 ---
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ROLLBACK
+--- Salida sesion 2 (tardo hasta que la sesion 1 hizo ROLLBACK) ---
+Timing is on.
+BEGIN
+UPDATE 1
+ROLLBACK
+Time: 4034.502 ms (00:04.035)
+=== Prueba B: deadlock controlado ===
+--- Salida sesion 1 ---
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+UPDATE 1
+ROLLBACK
+--- Salida sesion 2 ---
+BEGIN
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ERROR:  deadlock detected
+DETAIL:  Process 146 waits for ShareLock on transaction 753; blocked by process 145.
+Process 145 waits for ShareLock on transaction 754; blocked by process 146.
+HINT:  See server log for query details.
+CONTEXT:  while updating tuple (421,19) in relation "ventas"
+=== Estado final de las filas 1 y 2 (debe ser igual al inicial) ===
+ id | importe 
+----+---------
+  1 | 9992.30
+  2 | 4422.11
+(2 rows)
+
+ deadlocks 
+-----------
+         1
+(1 row)
+
