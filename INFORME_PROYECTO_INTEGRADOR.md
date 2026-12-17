@@ -2,7 +2,7 @@
 
 Equipo de trabajo:
 * Integrante 1 (Entorno, Labs 4.1 a 4.4): Genaro Isaac Cárdenas Soto (@darksitoV)
-* Integrante 2 (Labs 4.5 a 4.7 y cierre): [Pendiente: Nombre completo y usuario GitHub del compañero]
+* Integrante 2 (Labs 4.5 a 4.7 y cierre): Javier Esaú Zaragoza Cervantes (@JavierEsau8001)
 
 Escenario: Administración, optimización y monitoreo de `bdventas` (PostgreSQL 16.15) y `BDventas` (MongoDB 7.0.43 Community) con 50,000 ventas del periodo 2025-01-01 al 2026-11-30.
 
@@ -34,25 +34,32 @@ En el Lab 4.3 (evidencias/lab-4.3-indices.md) se crearon dos índices secundario
 
 En el Lab 4.4 (evidencias/lab-4.4-nosql-agregaciones.md) la consulta ordenada de ventas pagadas recientes aprovechó `idx_ventas_estado_fecha` en 0 ms examinando solo 10 claves sin ordenar en RAM. El pipeline `$match -> $group -> $sort -> $limit` calculó el top 10 de clientes pagados usando `IXSCAN` sobre 35,002 documentos en 100 ms (mayor cliente `idcliente = 81` con 164,180 en 20 operaciones). Se comparó además diseño referenciado (`$lookup`) vs desnormalizado embebido, recomendando un esquema híbrido: referenciar datos maestros cambiantes del cliente y embeber solo atributos del evento de venta.
 
-## 46. Situación de concurrencia y resolución (Pendiente - Integrante 2)
+## 46. Situación de concurrencia y resolución
 
-Espacio reservado para documentar las pruebas del Lab 4.5: bloqueo entre dos sesiones en PostgreSQL con `pg_stat_activity`, deadlock controlado en laboratorio con orden inverso y actualización atómica `$inc` concurrente en MongoDB.
+En el Lab 4.5 (evidencias/lab-4.5-concurrencia.md) se probó el bloqueo entre dos sesiones en PostgreSQL. La sesión 1 actualizó la fila 1 sin confirmar y la sesión 2 quedó en espera con `wait_event_type = Lock` y `wait_event = transactionid` durante 2.008 s al momento de consultar `pg_stat_activity`. Al hacer `ROLLBACK` en la sesión 1, la sesión 2 se desbloqueó tras 4,034.502 ms en total. Con orden inverso sobre las filas 1 y 2, PostgreSQL detectó el ciclo y devolvió `ERROR: deadlock detected`, abortó una sesión y `pg_stat_database` registró `deadlocks = 1`. Todas las pruebas se revirtieron y las filas quedaron en 9992.30 y 4422.11.
 
-## 47. Propuesta de monitoreo, alertas y tablero (Pendiente - Integrante 2)
+En MongoDB, dos clientes ejecutaron 50 decrementos cada uno con `$inc` sobre `inventario_demo` y el stock final fue exactamente 0. Con el contraste de leer y escribir con `$set`, el stock final fue 44 en vez de 0, es decir, se perdieron 44 decrementos. La resolución recomendada es usar operaciones atómicas por documento en MongoDB y, en PostgreSQL, actualizar siempre en el mismo orden y con transacciones cortas.
 
-Espacio reservado para integrar las métricas recolectadas en ambos motores, el tablero de al menos seis indicadores con unidades, las tres alertas operativas, el reporte de incidente simulado y la validación de integridad (`VACUUM` / `validate`) del Lab 4.6.
+## 47. Propuesta de monitoreo, alertas y tablero
 
-## 48. Automatización de respaldo y restauración de prueba (Pendiente - Integrante 2)
+En el Lab 4.6 (evidencias/lab-4.6-monitoreo.md) se recolectaron métricas reales: PostgreSQL con 13 MB de base, 1 sesión activa de 100 posibles y 100.00 % de aciertos de caché; MongoDB con dataSize de 5,394,994 bytes, indexSize de 1,425,408 bytes con 3 índices y 4 conexiones actuales. El tablero propuesto tiene 7 indicadores con unidad y fuente (conexiones, duración de consulta más lenta, aciertos de caché, tuplas muertas, espacio libre, operaciones por segundo y deadlocks) y 3 alertas: consulta activa por más de 5 s, conexiones por encima del 80 % y espacio libre por debajo del 15 %.
 
-Espacio reservado para documentar los scripts automatizados de respaldo (`pg_dump -Fc` y `mongodump`), la restauración verificada en bases de prueba (`pg_restore` y `mongorestore`), tiempos, tamaños, códigos de salida y alerta por fallo o espacio en disco del Lab 4.7.
+El incidente simulado se resolvió en 6 pasos. En PostgreSQL se detectó una sesión activa de 1.97 s en `pg_stat_activity`, no había esperas por lock, el plan mostró `Index Only Scan` en 13.949 ms y se canceló con `pg_cancel_backend`. En MongoDB se vio la operación en `$currentOp` con `COLLSCAN`, se midieron 50,000 documentos examinados para devolver 668 en 40 ms y con un índice temporal bajó a 668 documentos y 6 ms; la operación se canceló con `killOp`. La integridad quedó validada: `VACUUM (VERBOSE, ANALYZE) ventas;` dejó 50,000 filas vivas y `validate` devolvió `valid: true` con 50,000 registros. `DBCC` y `DMV` son de SQL Server y no existen con ese nombre en estos motores.
 
-## 49. Conclusiones conjuntas y evidencias finales (Pendiente - Integrante 2)
+## 48. Automatización de respaldo y restauración de prueba
 
-Espacio reservado para las conclusiones finales del equipo tras completar las prácticas 4.1 a 4.7.
+En el Lab 4.7 (evidencias/lab-4.7-automatizacion.md) el script scripts/lab-4.7/respaldo_restore.ps1 ejecutó `pg_dump -Fc` en 0.51 s (651,219 bytes) y `mongodump` en 0.32 s (5,400,432 bytes), ambos con código de salida 0. La restauración en `bdventas_restore` con `pg_restore` tardó 0.52 s y recuperó 50,000 filas; `mongorestore` en `BDventas_restore` tardó 1.50 s y recuperó 50,000 documentos con sus índices. Antes de respaldar, el script mide el espacio libre (16.43 % en la ejecución, con umbral de 15 %) y si algún comando falla o el espacio es menor al umbral termina con código distinto de 0 para disparar la alerta. Las credenciales se toman de variables de entorno y nunca del código. Al final se eliminan las bases de prueba y los archivos de respaldo.
 
-Evidencias gráficas incluidas hasta este avance (evidencias/capturas/):
+## 49. Conclusiones conjuntas y evidencias finales
+
+Con 50,000 ventas en cada motor se comprobó que los índices bien elegidos reducen mucho la lectura (de 5.954 ms a 0.090 ms en PostgreSQL por cliente) aunque aumentan el costo de escritura, que la concurrencia se controla con transacciones cortas y operaciones atómicas, que el monitoreo con las vistas del propio motor permite detectar y mitigar una consulta lenta sin reiniciar, y que un respaldo solo es confiable si se prueba su restauración. PostgreSQL ofrece integridad transaccional fuerte y MongoDB ofrece flexibilidad de esquema con atomicidad por documento. Para esta tienda conviene mantener PostgreSQL para ventas y usar MongoDB donde se necesiten documentos flexibles, con índices mínimos, alertas operativas y respaldos automáticos verificados.
+
+Evidencias gráficas incluidas (evidencias/capturas/):
 * 01-setup-50000-registros.png
 * 02-lab41-metricas-pg-mongo.png
 * 03-lab42-estadisticas-paginacion.png
 * 04-lab43-indices-planes.png
 * 05-lab44-agregacion-mongo.png
+* 06-lab45-bloqueo-deadlock.png
+* 07-lab46-monitoreo.png
+* 08-lab47-respaldo-restore.png
