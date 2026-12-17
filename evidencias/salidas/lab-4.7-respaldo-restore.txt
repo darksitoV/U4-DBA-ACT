@@ -1,0 +1,35 @@
+=== Verificacion de espacio libre ===
+unidad=C libre_GB=156.37 total_GB=952.08 libre_pct=16.42 umbral_pct=15
+Espacio libre suficiente
+=== Respaldo PostgreSQL: pg_dump -Fc ===
+[pg_dump] inicio=2026-12-17 11:36:23 duracion_s=0.51 codigo_salida=0
+-rw-r--r-- 1 root root 651219 Dec 17 18:36 /tmp/respaldo/bdventas.dump
+tamano_bytes=651219 ubicacion=/tmp/respaldo/bdventas.dump
+=== Restauracion PostgreSQL en bdventas_restore ===
+NOTICE:  database "bdventas_restore" does not exist, skipping
+[pg_restore] inicio=2026-12-17 11:36:24 duracion_s=0.52 codigo_salida=0
+ filas_restauradas 
+-------------------
+             50000
+(1 row)
+
+=== Respaldo MongoDB: mongodump ===
+2026-12-17T18:36:25.626+0000	writing `BDventas.Ventas` to `/tmp/respaldo/BDventas/Ventas.bson`
+2026-12-17T18:36:25.685+0000	done dumping `BDventas.Ventas` (50000 documents)
+[mongodump] inicio=2026-12-17 11:36:25 duracion_s=0.32 codigo_salida=0
+5400432	/tmp/respaldo/BDventas
+=== Restauracion MongoDB en BDventas_restore ===
+2026-12-17T18:36:26.057+0000	preparing collections to restore from
+2026-12-17T18:36:26.057+0000	don't know what to do with file `/tmp/respaldo/BDventas/prelude.json`, skipping...
+2026-12-17T18:36:26.057+0000	reading metadata for `BDventas_restore.Ventas` from `/tmp/respaldo/BDventas/Ventas.metadata.json`
+2026-12-17T18:36:26.081+0000	restoring `BDventas_restore.Ventas` from `/tmp/respaldo/BDventas/Ventas.bson`
+2026-12-17T18:36:27.149+0000	finished restoring `BDventas_restore.Ventas` (50000 documents, 0 failures)
+2026-12-17T18:36:27.149+0000	restoring indexes for collection `BDventas_restore.Ventas` from metadata
+2026-12-17T18:36:27.149+0000	index: &idx.IndexDocument{Options:bson.M{"name":"idx_ventas_cliente", "v":2}, Key:bson.D{bson.E{Key:"idcliente", Value:1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-12-17T18:36:27.149+0000	index: &idx.IndexDocument{Options:bson.M{"name":"idx_ventas_estado_fecha", "v":2}, Key:bson.D{bson.E{Key:"estado", Value:1}, bson.E{Key:"fecha_venta", Value:-1}}, PartialFilterExpression:(*bson.D)(nil)}
+2026-12-17T18:36:27.357+0000	50000 document(s) restored successfully. 0 document(s) failed to restore.
+[mongorestore] inicio=2026-12-17 11:36:25 duracion_s=1.5 codigo_salida=0
+documentos_restaurados = 50000
+=== Limpieza de bases de prueba y archivos de respaldo ===
+BDventas_restore eliminada
+RESULTADO: OK, respaldos y restauraciones sin errores
