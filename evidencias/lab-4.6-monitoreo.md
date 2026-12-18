@@ -14,7 +14,7 @@ Salidas crudas: evidencias/salidas/lab-4.6-pg.txt y evidencias/salidas/lab-4.6-m
 | Comando o consulta ejecutada | `pg_stat_activity`, `pg_stat_database`, `VACUUM (VERBOSE, ANALYZE) ventas;`, `db.serverStatus()`, `db.runCommand({ validate: "Ventas" })`, `$currentOp` y `explain("executionStats")` |
 | Resultado antes | Una consulta lenta activa en cada motor sin que nadie la hubiera detectado |
 | Cambio aplicado | Se canceló con `pg_cancel_backend` en PostgreSQL y con `killOp` en MongoDB; en MongoDB además se probó un índice temporal y se eliminó |
-| Resultado después | Sin sesiones lentas activas; el filtro de MongoDB pasó de 50,000 documentos examinados en 40 ms a 668 en 6 ms con el índice temporal |
+| Resultado después | Sin sesiones lentas activas; el filtro de MongoDB pasó de 50,000 documentos examinados en 14 ms a 668 en 2 ms con el índice temporal |
 | Interpretación y conclusión | Con las vistas de actividad se detecta, se mide y se mitiga una consulta lenta sin reiniciar el motor; el tablero y las alertas propuestas cubren los síntomas observados |
 | Evidencia (archivo) | evidencias/salidas/lab-4.6-pg.txt, evidencias/salidas/lab-4.6-mongo.txt y captura 07 |
 
@@ -67,28 +67,28 @@ PostgreSQL
 
 | Paso | Qué se hizo | Resultado |
 | :--- | :--- | :--- |
-| 25. Detectar | Se lanzó en segundo plano `SELECT count(*), pg_sleep(8) FROM ventas a CROSS JOIN (...)` | Sesión lenta iniciada |
-| 26. Medir | `pg_stat_activity` con `now() - query_start` | pid 172, `state = active`, `wait_event = PgSleep`, duración 00:00:01.968925 |
-| 27. Descartar bloqueos | Conteo de sesiones con `wait_event_type = 'Lock'` | 0 esperas por lock |
-| 28. Analizar el plan | `EXPLAIN (ANALYZE, BUFFERS)` | `Index Only Scan using idx_ventas_estado_fecha`, 13.949 ms de ejecución, `shared hit=99`; la lentitud venía de `pg_sleep`, no del acceso a datos |
-| 29. Mitigar | `pg_cancel_backend(pid)` | `cancelada = t`; la sesión recibió `canceling statement due to user request` |
-| 30. Verificar | Conteo de consultas lentas activas | 0 |
+| 25. Definir impacto y alcance | Se simuló una carga lenta activa en segundo plano (`SELECT count(*), pg_sleep(8) FROM ventas a CROSS JOIN (...)`) | Sesión lenta en curso afectando concurrencia |
+| 26. Comprobar disponibilidad y recursos | `pg_stat_activity` con `now() - query_start` y estado del motor | pid 172, `state = active`, `wait_event = PgSleep`, duración 00:00:01.968925 |
+| 27. Identificar sesiones o consultas anómalas y esperas | Revisión de `pg_stat_activity` y conteo de `wait_event_type = 'Lock'` | 0 esperas por lock; la sesión lenta espera en `PgSleep` |
+| 28. Revisar cambios recientes | Confirmación de índices vigentes antes de analizar | Sin cambios recientes de esquema o índices |
+| 29. Reproducir en entorno controlado y comparar planes | `EXPLAIN (ANALYZE, BUFFERS)` de la consulta | `Index Only Scan using idx_ventas_estado_fecha`, 13.949 ms de ejecución, `shared hit=99`; la lentitud venía de `pg_sleep`, no del acceso a datos |
+| 30. Aplicar mitigación segura, validar y documentar causa raíz | `pg_cancel_backend(pid)` y conteo final de sesiones lentas activas | `cancelada = t`, la sesión recibió `canceling statement due to user request`, 0 sesiones lentas activas |
 
 MongoDB
 
 | Paso | Qué se hizo | Resultado |
 | :--- | :--- | :--- |
-| 25. Detectar | Se lanzó un `find` con `$where` y `sleep(200)` en segundo plano | Operación lenta iniciada |
-| 26. Medir | `$currentOp` filtrando `ns: "BDventas.Ventas"` | opid 3780, `op: query`, `secs_running: 2` |
-| 27. Descartar bloqueos | Revisión de `currentOp` | Sin esperas por lock en la operación |
-| 28. Analizar el plan | `planSummary` y `explain("executionStats")` de un filtro por `ciudad` e `importe` | `COLLSCAN`, 50,000 documentos examinados para devolver 668, 40 ms |
-| 29. Mitigar | `killOp(3780)` y prueba de un índice temporal `{ ciudad: 1, importe: 1 }` | `ok: 1`; con el índice examinó 668 documentos y 668 claves en 6 ms; el índice temporal se eliminó |
-| 30. Verificar | La sesión lenta terminó con `operation was interrupted` y `getIndexes()` | Solo quedan `_id_`, `idx_ventas_cliente` e `idx_ventas_estado_fecha` |
+| 25. Definir impacto y alcance | Se lanzó un `find` con `$where` y `sleep(200)` en segundo plano | Operación lenta activa consumiendo tiempo de respuesta |
+| 26. Comprobar disponibilidad y recursos | Revisión de operaciones activas con `$currentOp` sobre `BDventas.Ventas` | opid 3780, `op: query`, `secs_running: 2` |
+| 27. Identificar sesiones o consultas anómalas y esperas | Inspección de filtros y bloqueos en `currentOp` | `planSummary: COLLSCAN`, sin esperas por lock |
+| 28. Revisar cambios recientes | Verificación de índices existentes en `Ventas` | Solo `_id_`, `idx_ventas_cliente` e `idx_ventas_estado_fecha` |
+| 29. Reproducir en entorno controlado y comparar planes | `explain("executionStats")` por `ciudad` e `importe` sin índice vs con índice temporal `{ ciudad: 1, importe: 1 }` | Pasó de `COLLSCAN` con 50,000 docs examinados en 14 ms a 668 docs y 668 claves en 2 ms |
+| 30. Aplicar mitigación segura, validar y documentar causa raíz | `killOp(3780)`, eliminación del índice temporal y `getIndexes()` | `ok: 1`, sesión interrumpida y colección limpia con los 3 índices originales |
 
 Causa raíz: consultas sin índice o con funciones que obligan a recorrer toda la colección o a esperar. Acción preventiva: crear el índice compuesto solo si la consulta es frecuente, ya que el Lab 4.3 mostró su costo de escritura, y agregar la alerta de consulta lenta.
 
 ## 6. Captura de consola
 
-La captura se tomó después de las demás pruebas, por eso los contadores acumulados (commits, rollbacks, deadlocks y operaciones de MongoDB) son mayores que los de la tabla de métricas.
+La captura se tomó en una corrida posterior de verificación, por lo que el porcentaje de caché en PostgreSQL (88.53 %) y las 5 tuplas muertas reportadas varían respecto a la tabla inicial.
 
 ![Métricas activas, VACUUM y validate](capturas/07-lab46-monitoreo.png)

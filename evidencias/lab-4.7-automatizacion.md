@@ -45,7 +45,7 @@ En Linux o WSL el equivalente es una línea de `cron`. En esta práctica solo se
 
 ## 4. Alerta por fallo o poco espacio
 
-El script revisa el espacio libre de la unidad antes de respaldar. En la ejecución midió 156.41 GB libres de 952.08 GB, es decir 16.43 % libre, con un umbral configurable de 15 % (parámetro `-UmbralLibrePct`), así que no hubo alerta. Si el porcentaje libre baja del umbral, o si cualquiera de los comandos devuelve un código distinto de 0, el script imprime `ALERTA`, y termina con `exit 1`. Ese código de salida es el que usaría el programador de tareas o una herramienta de monitoreo para enviar un correo o un mensaje al administrador.
+El script revisa el espacio libre de la unidad antes de respaldar. En la ejecución midió 156.37 GB libres de 952.08 GB, es decir 16.42 % libre, con un umbral configurable de 15 % (parámetro `-UmbralLibrePct`), así que no hubo alerta. Si el porcentaje libre baja del umbral, o si cualquiera de los comandos devuelve un código distinto de 0, el script imprime `ALERTA`, y termina con `exit 1`. Ese código de salida es el que usaría el programador de tareas o una herramienta de monitoreo para enviar un correo o un mensaje al administrador.
 
 Diseño de la alerta:
 
@@ -56,5 +56,7 @@ Diseño de la alerta:
 | Restauración con conteo distinto de 50,000 | Cualquier diferencia | Crítica | Considerar el respaldo inválido y generar otro |
 
 ## 5. Captura de consola
+
+Al tomar la captura en un segundo equipo con la unidad C casi llena (0.65 GB libres, 0.33 %), saltó realmente la alerta de espacio libre por debajo del umbral de 15 %, aunque las cuatro operaciones de respaldo y restauración terminaron con código 0 y 50,000 registros verificados.
 
 ![Respaldo y restauración de PostgreSQL y MongoDB](capturas/08-lab47-respaldo-restore.png)

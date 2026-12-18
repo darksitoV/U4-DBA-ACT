@@ -75,6 +75,6 @@ En PostgreSQL el MVCC permite que las lecturas no bloqueen a las escrituras. Lo 
 
 ## 5. Captura de consola
 
-La captura se tomó repitiendo las pruebas. Como las sesiones corren en paralelo, los números de proceso, las esperas y el stock sin `$inc` cambian de una corrida a otra (en la captura salió 42 y en la salida guardada 44), pero el comportamiento es el mismo: espera por lock, deadlock detectado, stock 0 con `$inc` y stock distinto de 0 sin `$inc`.
+La captura se tomó repitiendo las pruebas. Como las sesiones corren en paralelo, los números de proceso, las esperas y el stock sin `$inc` cambian de una corrida a otra (en la captura salió 48 y en la salida guardada 44), pero el comportamiento es el mismo: espera por lock, deadlock detectado, stock 0 con `$inc` y stock distinto de 0 sin `$inc`.
 
 ![Bloqueo, deadlock y resultado de inc en MongoDB](capturas/06-lab45-bloqueo-deadlock.png)

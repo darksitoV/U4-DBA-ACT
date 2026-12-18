@@ -1,4 +1,4 @@
-﻿# Lab 4.7: respaldo, restauracion de prueba y alerta de espacio en disco
+# Lab 4.7: respaldo, restauracion de prueba y alerta de espacio en disco
 # Ejecutar con: powershell -ExecutionPolicy Bypass -File scripts\lab-4.7\respaldo_restore.ps1
 # Las credenciales NO van en este archivo. Si el motor las exige, definir antes
 # $env:PGPASSWORD (PostgreSQL) y $env:MONGO_URI (MongoDB, con usuario y clave) en la sesion.
@@ -46,12 +46,12 @@ Medir "mongodump" { & $Motor exec $ContenedorMongo bash -c "rm -rf /tmp/respaldo
 
 Write-Output "=== Restauracion MongoDB en BDventas_restore ==="
 Medir "mongorestore" { & $Motor exec $ContenedorMongo mongorestore --uri="$mongoUri" --nsFrom "BDventas.*" --nsTo "BDventas_restore.*" /tmp/respaldo }
-& $Motor exec $ContenedorMongo mongosh --quiet --eval "print('documentos_restaurados = ' + db.getSiblingDB('BDventas_restore').Ventas.countDocuments())"
+& $Motor exec $ContenedorMongo mongosh "$mongoUri" --quiet --eval "print('documentos_restaurados = ' + db.getSiblingDB('BDventas_restore').Ventas.countDocuments())"
 
 Write-Output "=== Limpieza de bases de prueba y archivos de respaldo ==="
 & $Motor exec $ContenedorPg psql -U postgres -X -q -c "DROP DATABASE bdventas_restore;"
 & $Motor exec $ContenedorPg rm -rf /tmp/respaldo
-& $Motor exec $ContenedorMongo mongosh --quiet --eval "db.getSiblingDB('BDventas_restore').dropDatabase(); print('BDventas_restore eliminada')"
+& $Motor exec $ContenedorMongo mongosh "$mongoUri" --quiet --eval "db.getSiblingDB('BDventas_restore').dropDatabase(); print('BDventas_restore eliminada')"
 & $Motor exec $ContenedorMongo rm -rf /tmp/respaldo
 
 if ($global:FallaAlerta) { Write-Output "RESULTADO: ALERTA, revisar el registro"; exit 1 } else { Write-Output "RESULTADO: OK, respaldos y restauraciones sin errores"; exit 0 }
